@@ -61,14 +61,14 @@ See [Usage section](#known-limitation-response-summarization) for details.
 ### One-Line Install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/YOUR_USERNAME/kiro-aws-expert-agent/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/chenghit/kiro-aws-expert-agent/main/install.sh)
 ```
 
 ### Manual Install
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/kiro-aws-expert-agent.git
+git clone https://github.com/chenghit/kiro-aws-expert-agent.git
 cd kiro-aws-expert-agent
 
 # Run install script
