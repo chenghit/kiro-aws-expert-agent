@@ -1,5 +1,7 @@
 # Kiro AWS Expert Agent
 
+English | [简体中文](README.zh-CN.md)
+
 A lightweight, on-demand AWS knowledge agent for Kiro CLI that keeps your main session context clean while providing instant access to comprehensive AWS documentation.
 
 ## Why This Exists
