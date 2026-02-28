@@ -44,9 +44,17 @@ fi
 # Create agents directory if it doesn't exist
 mkdir -p "$AGENTS_DIR"
 
-# Copy agent configuration
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cp "$SCRIPT_DIR/agent.json" "$AGENT_FILE"
+# Copy agent configuration — support both local and remote (curl | bash) install
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}" 2>/dev/null)" 2>/dev/null && pwd)"
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/agent.json" ]; then
+    cp "$SCRIPT_DIR/agent.json" "$AGENT_FILE"
+else
+    REMOTE_URL="https://raw.githubusercontent.com/chenghit/kiro-aws-expert-agent/main/agent.json"
+    if ! curl -fsSL "$REMOTE_URL" -o "$AGENT_FILE"; then
+        echo -e "${RED}Error: Failed to download agent.json from GitHub.${NC}"
+        exit 1
+    fi
+fi
 
 if [ "$IS_UPDATE" = true ]; then
     echo -e "${GREEN}✓ Agent updated successfully!${NC}\n"
