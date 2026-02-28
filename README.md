@@ -138,7 +138,9 @@ Kiro 的 default agent 根据 subagent 的 `description` 识别到这是 AWS 相
 - `description` → 给 kiro_default 看，决定"要不要调用我"
 - `prompt` → 给 aws-expert 自己看，决定"被调用后怎么回答"
 
-prompt 里要求结构化输出、完整代码示例等，是因为 subagent 的回复会被 kiro_default 转述给用户，如果不够结构化，转述时容易丢失关键信息。
+这里有一个关键的设计考量：subagent 的回复不会直接呈现给用户，而是先返回给 kiro_default，由 kiro_default 转述。这个转述过程中，kiro_default 会根据自己的判断对内容进行总结和压缩。如果 subagent 的回复是一大段非结构化的文本，压缩后很容易丢失关键信息。
+
+所以 prompt 里要求 aws-expert 用固定的结构返回响应——Direct Answer、Complete Code Examples、Step-by-Step Instructions、Key Requirements、Documentation URLs。这样即使 kiro_default 做了压缩，结构化的格式也能帮助它保留每个部分的核心内容，而不是把整个回复笼统地缩成一两句话。prompt 里甚至直接写明了 "Your response will be summarized by another agent - make code examples PROMINENT"，提醒 subagent 把代码示例放在最显眼的位置。
 
 ### tools vs allowedTools
 
@@ -159,9 +161,7 @@ prompt 里要求结构化输出、完整代码示例等，是因为 subagent 的
 
 ### 问题
 
-Kiro 的 default agent（kiro_default）在收到 subagent 的回复后，会对内容进行转述。这个过程中，kiro_default 经常会"好心地"总结和压缩内容——把完整的代码示例缩减成几行摘要，把详细的步骤说明浓缩成一句话。
-
-这意味着 aws-expert 可能查到了完整的 CDK 代码示例，但用户最终看到的只是"你可以用 CDK 的 XXX construct 来实现"。
+Kiro 的 default agent（kiro_default）在收到 subagent 的回复后，会对内容进行转述。这个过程中，kiro_default 会根据自己的判断对内容进行总结和压缩。
 
 ### 原因
 
@@ -169,15 +169,19 @@ Kiro 的 default agent（kiro_default）在收到 subagent 的回复后，会对
 
 ### 解决办法
 
-**方法一：在提问时明确要求保留完整内容**
+**方法一：在 prompt 中要求结构化输出（已内置）**
+
+上文提到，aws-expert 的 `prompt` 已经要求 subagent 用固定结构返回响应，并明确提醒 "Your response will be summarized by another agent"。这是主要的应对手段——结构化的格式让 kiro_default 在压缩时能保留每个部分的核心内容，而不是把整个回复笼统地缩成一两句话。大多数场景下，这已经足够。
+
+**方法二：在提问时明确要求保留完整内容**
 
 ```bash
 > 查询 CloudFront Functions 的完整代码示例，请完整转述 subagent 的回复，不要省略代码
 ```
 
-在 prompt 中加上"完整转述""不要省略"等指令，可以引导 kiro_default 减少压缩。不能保证每次都有效，但大多数情况下能改善。
+在 prompt 中加上"完整转述""不要省略"等指令，可以进一步引导 kiro_default 减少压缩。不能保证每次都有效，但大多数情况下能改善。
 
-**方法二：直接在主会话中集成 MCP Server**
+**方法三：直接在主会话中集成 MCP Server**
 
 如果你的工作场景需要频繁获取完整代码示例，更可靠的做法是跳过 subagent，直接把 MCP Server 加到主会话：
 

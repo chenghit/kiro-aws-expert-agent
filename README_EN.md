@@ -138,7 +138,9 @@ The trigger keyword list at the end helps with routing, covering common AWS serv
 - `description` → For kiro_default to read, deciding "should I invoke this agent?"
 - `prompt` → For aws-expert itself to read, deciding "how should I respond once invoked?"
 
-The prompt requires structured output, complete code examples, etc., because the subagent's response gets relayed by kiro_default to the user. If the response isn't well-structured, key information easily gets lost in translation.
+There's a key design consideration here: the subagent's response isn't presented directly to the user. It first goes back to kiro_default, which relays it. During this relay, kiro_default will summarize and compress the content based on its own judgment. If the subagent returns a large block of unstructured text, critical information easily gets lost after compression.
+
+That's why the prompt requires aws-expert to return responses in a fixed structure — Direct Answer, Complete Code Examples, Step-by-Step Instructions, Key Requirements, Documentation URLs. Even if kiro_default compresses the response, the structured format helps it preserve the core content of each section, rather than collapsing the entire response into a sentence or two. The prompt even explicitly states "Your response will be summarized by another agent - make code examples PROMINENT", reminding the subagent to put code examples front and center.
 
 ### tools vs allowedTools
 
@@ -159,9 +161,7 @@ This is the easiest pitfall to hit when using the subagent architecture.
 
 ### The Problem
 
-When Kiro's default agent (kiro_default) receives a response from a subagent, it relays the content to the user. During this process, kiro_default often "helpfully" summarizes and compresses — reducing complete code examples to a few-line summary, condensing detailed step-by-step instructions into a single sentence.
-
-This means aws-expert might find a complete CDK code example, but the user ends up seeing "you can use CDK's XXX construct to achieve this."
+When Kiro's default agent (kiro_default) receives a response from a subagent, it relays the content to the user. During this process, kiro_default will summarize and compress the content based on its own judgment.
 
 ### Why This Happens
 
@@ -169,15 +169,19 @@ This isn't a bug — it's kiro_default's design behavior. The subagent's respons
 
 ### Workarounds
 
-**Option 1: Explicitly request complete content in your prompt**
+**Option 1: Structured output in the prompt (already built-in)**
+
+As mentioned above, aws-expert's `prompt` already requires the subagent to return responses in a fixed structure, and explicitly reminds it that "Your response will be summarized by another agent." This is the primary countermeasure — the structured format helps kiro_default preserve the core content of each section during compression, rather than collapsing the entire response into a sentence or two. For most scenarios, this is sufficient.
+
+**Option 2: Explicitly request complete content when asking**
 
 ```bash
 > Show me complete code examples for CloudFront Functions, relay the subagent's full response without omitting any code
 ```
 
-Adding phrases like "full response" or "don't omit" can guide kiro_default to reduce compression. Not guaranteed every time, but improves results in most cases.
+Adding phrases like "full response" or "don't omit" can further guide kiro_default to reduce compression. Not guaranteed every time, but improves results in most cases.
 
-**Option 2: Integrate MCP Server directly into the main session**
+**Option 3: Integrate MCP Server directly into the main session**
 
 If your workflow frequently requires complete code examples, the more reliable approach is to skip the subagent and add the MCP Server to your main session:
 
